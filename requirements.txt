@@ -1,1 +1,6 @@
-# Dependencies will be pinned in the next step.
+pytest==9.2.0
+pytest-playwright==0.10.0
+playwright==1.66.1
+pytest-bdd==9.0.1
+pytest-html==4.2.0
+python-dotenv==1.2.5
