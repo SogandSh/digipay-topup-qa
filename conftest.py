@@ -8,7 +8,7 @@ from playwright.sync_api import BrowserContext, Page
 from utils.config import Settings, get_settings
 from utils.session import IPHONE_UA, ensure_logged_in
 
-pytest_plugins = ["steps.topup_steps"]
+pytest_plugins = ["steps.topup_steps", "steps.designed_topup_steps"]
 
 logging.basicConfig(level=logging.INFO)
 

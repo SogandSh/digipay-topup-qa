@@ -54,6 +54,10 @@ def assert_success_result(payload: dict[str, Any]) -> None:
     assert result.get("title") == "SUCCESS", f"Expected SUCCESS title, got {result}"
 
 
+def fulfill_json(route: Route, status: int, payload: dict[str, Any]) -> None:
+    route.fulfill(status=status, content_type="application/json", json=payload)
+
+
 class JsonRouteCapture:
     """Read a JSON response body even if the page navigates away immediately."""
 

@@ -2,7 +2,7 @@ Feature: Fixed top-up cancellation flow
   The required scenario goes from login to a cancelled bank payment.
   Payment is never completed.
 
-  Scenario: Cancel internet gateway payment and see a failed receipt
+  Scenario: F01 Cancel internet gateway payment and see a failed receipt
     Given the user is logged in
     When the user opens the top-up mini-app
     Then the operator list matches the operators API
