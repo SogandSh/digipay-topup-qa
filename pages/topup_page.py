@@ -18,7 +18,7 @@ class TopUpPage(BasePage):
         expect(self.page.get_by_role("button", name="خرید شارژ")).to_be_visible()
 
     def phone_input(self):
-        return self.page.get_by_placeholder("مثال: ۰۹۰۰۰۰۰۰۰۰۰")
+        return self.page.get_by_role("textbox", name="شماره همراه")
 
     def fill_phone(self, phone: str) -> None:
         fill_angular_input(self.phone_input(), phone)
@@ -41,6 +41,7 @@ class TopUpPage(BasePage):
 
     def start_purchase(self) -> None:
         self.buy_button().click()
+        expect(self.page.get_by_text("انتخاب نوع سیم‌کارت")).to_be_visible()
 
     def select_sim_type(self, sim_type: str) -> None:
         expect(self.page.get_by_text("انتخاب نوع سیم‌کارت")).to_be_visible()

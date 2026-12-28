@@ -17,7 +17,7 @@ class ConfirmPage(BasePage):
         expect(self.page.get_by_text("شماره همراه")).to_be_visible()
 
     def select_internet_gateway(self) -> None:
-        self.page.get_by_text(INTERNET_GATEWAY_LABEL, exact=True).click()
+        self.page.get_by_text(INTERNET_GATEWAY_LABEL).click()
         expect(self.page.get_by_role("button", name="تایید و پرداخت")).to_be_visible()
 
     def confirm_and_pay(self) -> None:

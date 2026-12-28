@@ -16,7 +16,8 @@ class HubPage(BasePage):
 
     def open_from_nav(self) -> None:
         self.nav.open_services()
-        expect(self.page.get_by_text("خرید شارژ", exact=True)).to_be_visible()
+        self.page.wait_for_url("**/hub")
+        expect(self.page.get_by_text("خرید شارژ", exact=True)).to_be_visible(timeout=15000)
 
     def open_topup(self) -> None:
         self.page.get_by_text("خرید شارژ", exact=True).click()

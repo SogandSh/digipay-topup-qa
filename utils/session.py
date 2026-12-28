@@ -34,6 +34,16 @@ def wait_for_app_ready(page: Page) -> None:
 
 def wait_for_logged_in(page: Page) -> None:
     expect(page.get_by_text("خدمات", exact=True).last).to_be_visible(timeout=30000)
+    if is_login_page(page):
+        raise AssertionError("Digipay redirected back to the login page")
+
+
+def wait_for_session_check(page: Page) -> None:
+    """Digipay may briefly show the app shell, then redirect if the token is invalid."""
+    try:
+        page.wait_for_url("**/auth/login", timeout=8000)
+    except Exception:
+        wait_for_logged_in(page)
 
 
 def login_with_otp(page: Page, settings: Settings) -> None:
@@ -54,6 +64,8 @@ def login_with_otp(page: Page, settings: Settings) -> None:
 def ensure_logged_in(page: Page, context: BrowserContext, settings: Settings) -> None:
     page.goto(settings.base_url, wait_until="domcontentloaded")
     wait_for_app_ready(page)
+
+    wait_for_session_check(page)
 
     if is_login_page(page):
         logger.info("No valid session found; logging in")

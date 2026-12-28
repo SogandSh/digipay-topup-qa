@@ -8,4 +8,4 @@ class BottomNav:
         self.page = page
 
     def open_services(self) -> None:
-        self.page.get_by_text("خدمات", exact=True).last.click()
+        self.page.locator("lib-bottom-navigation-item").filter(has_text="خدمات").click()

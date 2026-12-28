@@ -1,12 +1,14 @@
 """Shared pytest fixtures for Digipay top-up tests."""
 
 import logging
+from typing import Any
 
 import pytest
 from playwright.sync_api import BrowserContext, Page
-
 from utils.config import Settings, get_settings
 from utils.session import IPHONE_UA, ensure_logged_in
+
+pytest_plugins = ["steps.topup_steps"]
 
 logging.basicConfig(level=logging.INFO)
 
@@ -34,3 +36,8 @@ def browser_context_args(browser_context_args: dict, settings: Settings) -> dict
 def logged_in_page(page: Page, context: BrowserContext, settings: Settings) -> Page:
     ensure_logged_in(page, context, settings)
     return page
+
+
+@pytest.fixture
+def scenario_data() -> dict[str, Any]:
+    return {}
