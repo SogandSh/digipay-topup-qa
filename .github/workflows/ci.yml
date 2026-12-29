@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -65,9 +69,31 @@ jobs:
       - name: Run headed tests
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" python -m pytest --slowmo 0
 
+      - name: Publish test report
+        if: always()
+        uses: dorny/test-reporter@v3
+        with:
+          name: Top-up Tests
+          path: reports/junit.xml
+          reporter: python-xunit
+          use-actions-summary: "true"
+          report-title: Top-up test results
+          list-suites: all
+          list-tests: all
+          collapsed: never
+          fail-on-error: "false"
+
       - name: Upload HTML report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: pytest-html-report
           path: reports/report.html
+
+      - name: Upload test videos
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-videos
+          path: test-results
+          if-no-files-found: warn
