@@ -27,6 +27,17 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Allure
+        run: |
+          curl -fsSL -o allure.tgz https://github.com/allure-framework/allure2/releases/download/2.46.2/allure-2.46.2.tgz
+          sudo tar -zxf allure.tgz -C /opt
+          sudo ln -s /opt/allure-2.46.2/bin/allure /usr/local/bin/allure
+
       - name: Install xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
@@ -69,26 +80,36 @@ jobs:
       - name: Run headed tests
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" python -m pytest --slowmo 0
 
-      - name: Publish test report
+      - name: Generate Allure report
+        if: always()
+        run: |
+          if [ -d reports/allure-results ]; then
+            allure generate reports/allure-results --clean -o reports/allure-report
+          else
+            echo "No Allure results were created"
+          fi
+
+      - name: Show test results
         if: always()
         uses: dorny/test-reporter@v3
         with:
           name: Top-up Tests
           path: reports/junit.xml
           reporter: python-xunit
-          use-actions-summary: "true"
-          report-title: Top-up test results
-          list-suites: all
-          list-tests: all
-          collapsed: never
+          use-actions-summary: "false"
           fail-on-error: "false"
 
-      - name: Upload HTML report
+      - name: Write pytest summary
+        if: always()
+        run: python scripts/write_ci_summary.py reports/junit.xml
+
+      - name: Upload Allure report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: pytest-html-report
-          path: reports/report.html
+          name: allure-report
+          path: reports/allure-report
+          if-no-files-found: warn
 
       - name: Upload test videos
         if: always()
