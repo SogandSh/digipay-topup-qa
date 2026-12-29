@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 from playwright.sync_api import BrowserContext, Page, expect
 
@@ -46,7 +47,17 @@ def wait_for_session_check(page: Page) -> None:
         wait_for_logged_in(page)
 
 
+def _running_in_ci() -> bool:
+    return os.getenv("CI", "").strip().lower() in {"1", "true", "yes"}
+
+
 def login_with_otp(page: Page, settings: Settings) -> None:
+    if _running_in_ci():
+        raise AssertionError(
+            "Saved Digipay session is missing or expired. "
+            "Log in locally, refresh STORAGE_STATE_B64, and rerun CI."
+        )
+
     login = LoginPage(page, settings.base_url)
     login.open()
     login.submit_phone(settings.phone)
