@@ -16,9 +16,9 @@ Amounts and prefixes are asserted from live API responses where the flow talks t
 | D07 | Positive/Negative | Amazing charge | State transition | Custom amount hidden after toggle | Ticket request `chargeType=1`; UI message equals API `result.message` | Toggle changes charge type; this account currently gets HTTP 422 | Amazing charge is a separate product path |
 | D08 | Positive | Irancell custom min/max | Boundary value | Continue enabled for 550000 and 22000000 | None; limits come from earlier info checks | Boundary amounts are accepted | Off-by-one amount bugs are common |
 | D09 | Negative | Short phone | Boundary value | Buy disabled | No `POST /app-pay/ticket` | 10-digit number cannot continue | Basic length check |
-| D10 | Negative | Invalid prefix | Equivalence partitioning | Unsupported message visible, buy disabled | No ticket | `021...` is rejected | Landline must not start a top-up |
-| D11 | Negative | Amount outside range | Boundary value | Continue disabled, range error visible | No ticket | 549000 and 22001000 are rejected | Invalid orders must stop in UI |
-| D12 | Negative | Amount factor | Equivalence partitioning | Continue disabled, factor error visible | No ticket | 550500 is rejected | `amountFactor` is 1000 |
+| D10 | Negative | Invalid prefix | Equivalence partitioning | Unsupported message visible, buy disabled | Operators response structure; prefix `0211` absent; no ticket | `021...` is rejected | Landline must not start a top-up |
+| D11 | Negative | Amount outside range | Boundary value | Continue disabled, range error visible | `GET /top-ups/info/2` min/max ints; no ticket | 549000 and 22001000 are rejected | Invalid orders must stop in UI |
+| D12 | Negative | Amount factor | Equivalence partitioning | Continue disabled, factor error visible | `GET /top-ups/info/2` `amountFactor`; no ticket | 550500 is rejected | `amountFactor` is 1000 |
 | D13 | Negative | Fake number on real ticket API | Server-side negative | API error message visible | HTTP 422 and `result.message` | UI message equals API message | Task requires server-error message match |
 | D14 | Negative | Mocked ticket error | Error guessing | Same API message visible, user stays on form | Mocked HTTP 422 | UI follows the mocked API message | Stable negative path without relying on provider state |
 | D15 | Negative | Ticket request aborted | Error guessing | Offline title and retry button visible | Request aborted with `route.abort()` | User can retry | Mobile networks drop |

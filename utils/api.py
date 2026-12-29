@@ -52,6 +52,24 @@ def assert_success_result(payload: dict[str, Any]) -> None:
     assert isinstance(result, dict), f"Missing result object in {payload}"
     assert result.get("status") == 0, f"Expected result.status 0, got {result}"
     assert result.get("title") == "SUCCESS", f"Expected SUCCESS title, got {result}"
+    assert isinstance(result.get("status"), int), f"result.status must be int, got {result}"
+    assert isinstance(result.get("title"), str), f"result.title must be str, got {result}"
+    assert isinstance(result.get("message"), str), f"result.message must be str, got {result}"
+    assert isinstance(result.get("level"), str), f"result.level must be str, got {result}"
+
+
+def assert_str(payload: dict[str, Any], key: str) -> str:
+    value = payload.get(key)
+    assert isinstance(value, str) and value, f"{key} must be a non-empty string, got {value!r}"
+    return value
+
+
+def assert_int(payload: dict[str, Any], key: str) -> int:
+    value = payload.get(key)
+    assert isinstance(value, int) and not isinstance(value, bool), (
+        f"{key} must be an int, got {value!r}"
+    )
+    return value
 
 
 def fulfill_json(route: Route, status: int, payload: dict[str, Any]) -> None:

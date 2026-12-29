@@ -27,7 +27,11 @@ from test_data.topup import (
     UNSUPPORTED_PHONE_MESSAGE,
 )
 from utils.api import (
+    assert_int,
+    assert_keys,
     assert_status,
+    assert_str,
+    assert_success_result,
     fulfill_json,
     request_json,
     response_json,
@@ -165,11 +169,21 @@ def user_selects_sim_type(logged_in_page: Page, settings: Settings, sim_type: st
 
 
 @when("the user opens Irancell postpaid amounts")
-def user_opens_irancell_postpaid_amounts(logged_in_page: Page, settings: Settings) -> None:
+def user_opens_irancell_postpaid_amounts(
+    logged_in_page: Page,
+    settings: Settings,
+    scenario_data: dict[str, Any],
+) -> None:
     topup = _topup(logged_in_page, settings)
     topup.type_phone(settings.topup_phone)
     topup.select_operator("ایرانسل")
-    topup.start_purchase()
+    response = wait_for_response(
+        logged_in_page,
+        "/top-ups/info/",
+        topup.start_purchase,
+        method="GET",
+    )
+    scenario_data["info_response"] = response
     topup.select_sim_type("دائمی")
     expect(logged_in_page.get_by_text(DEFAULT_AMOUNT_LABEL)).to_be_visible()
 
@@ -425,6 +439,61 @@ def unsupported_phone_message_is_visible(logged_in_page: Page, settings: Setting
 def no_payment_ticket_is_sent(logged_in_page: Page, scenario_data: dict[str, Any]) -> None:
     logged_in_page.wait_for_timeout(800)
     assert scenario_data["ticket_posts"] == []
+
+
+@then("the operators API response has a valid structure")
+def operators_api_has_valid_structure(scenario_data: dict[str, Any]) -> None:
+    response = scenario_data["operators_response"]
+    assert_status(response, 200)
+    payload = response_json(response)
+    assert_success_result(payload)
+    assert_keys(payload, ["topUpOperators"])
+    operators = payload["topUpOperators"]
+    assert isinstance(operators, list) and operators
+    for item in operators:
+        assert_str(item, "description")
+        assert_str(item, "operatorId")
+        assert isinstance(item.get("prefixes"), list) and item["prefixes"]
+        for prefix in item["prefixes"]:
+            assert_str(prefix, "value")
+            assert isinstance(prefix.get("types"), list) and prefix["types"]
+
+
+@then(parsers.parse('the operators API does not support prefix "{prefix}"'))
+def operators_api_does_not_support_prefix(
+    scenario_data: dict[str, Any],
+    prefix: str,
+) -> None:
+    payload = response_json(scenario_data["operators_response"])
+    supported = [
+        entry.get("value")
+        for item in payload["topUpOperators"]
+        for entry in item.get("prefixes") or []
+    ]
+    assert prefix not in supported, f"Prefix {prefix} was unexpectedly supported"
+
+
+@then("the info API returns Irancell amount limits")
+def info_api_returns_irancell_amount_limits(scenario_data: dict[str, Any]) -> None:
+    response = scenario_data["info_response"]
+    assert_status(response, 200)
+    assert "/top-ups/info/2" in response.url
+    payload = response_json(response)
+    assert_success_result(payload)
+    assert_keys(payload, ["topUpInfos", "minAmount", "maxAmount", "amountFactor"])
+    min_amount = assert_int(payload, "minAmount")
+    max_amount = assert_int(payload, "maxAmount")
+    amount_factor = assert_int(payload, "amountFactor")
+    assert min_amount == IRANCELL_MIN_AMOUNT
+    assert max_amount == IRANCELL_MAX_AMOUNT
+    assert amount_factor == IRANCELL_AMOUNT_FACTOR
+    assert isinstance(payload["topUpInfos"], list) and payload["topUpInfos"]
+    direct = next(item for item in payload["topUpInfos"] if item["chargeType"] == 2)
+    assert_int(direct, "chargeType")
+    assert_str(direct, "description")
+    assert isinstance(direct.get("chargePackages"), list) and direct["chargePackages"]
+    for package in direct["chargePackages"]:
+        assert_int(package, "amount")
 
 
 @then("the amount range error is visible")

@@ -87,12 +87,17 @@ Feature: Designed top-up scenarios
     When the user types phone "02112345678"
     Then the unsupported phone message is visible
     And the buy button is disabled
+    And the operators API response has a valid structure
+    And the operators API does not support prefix "0211"
+    And no payment ticket is sent
 
   Scenario Outline: D11 Custom amount outside the Irancell range is rejected
     When the user opens Irancell postpaid amounts
     And the user enters custom amount "<amount>"
     Then the continue button is disabled
     And the amount range error is visible
+    And the info API returns Irancell amount limits
+    And no payment ticket is sent
 
     Examples:
       | amount   |
@@ -104,6 +109,8 @@ Feature: Designed top-up scenarios
     And the user enters custom amount "550500"
     Then the continue button is disabled
     And the amount factor error is visible
+    And the info API returns Irancell amount limits
+    And no payment ticket is sent
 
   Scenario: D13 Fake valid-looking number fails ticket creation
     When the user types phone "09350000000"

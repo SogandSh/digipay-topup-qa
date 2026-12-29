@@ -24,8 +24,10 @@ from test_data.topup import (
 )
 from utils.api import (
     JsonRouteCapture,
+    assert_int,
     assert_keys,
     assert_status,
+    assert_str,
     assert_success_result,
     request_json,
     response_json,
@@ -64,13 +66,21 @@ def operator_list_matches_api(logged_in_page: Page, scenario_data: dict[str, Any
     payload = response_json(response)
     assert_success_result(payload)
     assert_keys(payload, ["topUpOperators"])
-    api_names = [item["description"] for item in payload["topUpOperators"]]
+    operators = payload["topUpOperators"]
+    assert isinstance(operators, list) and operators
+    api_names = [item["description"] for item in operators]
     ui_names = TopUpPage(logged_in_page, "").operator_names()
     assert api_names == OPERATORS
     assert ui_names == api_names
-    for item in payload["topUpOperators"]:
-        assert isinstance(item["description"], str)
-        assert isinstance(item["operatorId"], str)
+    for item in operators:
+        assert_keys(item, ["description", "operatorId", "prefixes"])
+        assert_str(item, "description")
+        assert_str(item, "operatorId")
+        assert isinstance(item["prefixes"], list) and item["prefixes"]
+        for prefix in item["prefixes"]:
+            assert_str(prefix, "value")
+            assert isinstance(prefix.get("types"), list) and prefix["types"]
+            assert all(isinstance(sim_type, int) for sim_type in prefix["types"])
 
 
 @when("the user starts an Irancell postpaid top-up")
@@ -121,20 +131,58 @@ def payment_ticket_and_methods_match(
     assert_status(ticket_response, 200)
     ticket_request = request_json(ticket_response)
     ticket_payload = response_json(ticket_response)
+    assert_keys(
+        ticket_request,
+        [
+            "type",
+            "chargeType",
+            "targetedCellNumber",
+            "chargePackage",
+            "operatorId",
+            "redirectUrl",
+            "cellNumberType",
+        ],
+    )
+    assert_str(ticket_request, "targetedCellNumber")
+    assert_str(ticket_request, "operatorId")
+    assert_str(ticket_request, "redirectUrl")
+    assert_int(ticket_request, "type")
+    assert_int(ticket_request, "chargeType")
+    assert_int(ticket_request, "cellNumberType")
+    assert isinstance(ticket_request["chargePackage"], dict)
+    assert_int(ticket_request["chargePackage"], "amount")
     assert ticket_request["targetedCellNumber"] == settings.topup_phone
     assert ticket_request["operatorId"] == IRANCELL_OPERATOR_ID
     assert ticket_request["chargePackage"]["amount"] == DEFAULT_AMOUNT_RIAL
     assert ticket_request["chargeType"] == DIRECT_CHARGE_TYPE
     assert ticket_request["cellNumberType"] == POSTPAID_CELL_NUMBER_TYPE
+    # Ticket success body only contains the payment identifier.
     assert_keys(ticket_payload, ["ticket"])
-    assert isinstance(ticket_payload["ticket"], str) and ticket_payload["ticket"]
+    ticket_id = assert_str(ticket_payload, "ticket")
 
     assert_status(features_response, 200)
+    features_request = request_json(features_response)
     features_payload = response_json(features_response)
+    assert_str(features_request, "ticket")
+    assert_int(features_request, "amount")
+    assert features_request["ticket"] == ticket_id
+    assert features_request["amount"] == DEFAULT_AMOUNT_RIAL
+    assert_keys(features_payload, ["ttl", "amount", "type", "fallbackUrl", "features"])
+    assert_int(features_payload, "ttl")
+    assert_int(features_payload, "amount")
+    assert_int(features_payload, "type")
+    assert_str(features_payload, "fallbackUrl")
     assert features_payload["amount"] == DEFAULT_AMOUNT_RIAL
-    titles = [item["title"] for item in features_payload["features"]]
+    features = features_payload["features"]
+    assert isinstance(features, list) and features
+    titles = []
+    for item in features:
+        assert_keys(item, ["title", "name", "visible"])
+        titles.append(assert_str(item, "title"))
+        assert_str(item, "name")
+        assert isinstance(item["visible"], bool)
     assert INTERNET_GATEWAY_LABEL in titles
-    scenario_data["ticket"] = ticket_payload["ticket"]
+    scenario_data["ticket"] = ticket_id
 
 
 @when("the user pays through the internet gateway")
@@ -159,10 +207,14 @@ def payment_select_response_is_successful(scenario_data: dict[str, Any]) -> None
     assert isinstance(payload, dict)
     assert_success_result(payload)
     assert_keys(payload, ["payUrl", "redirectUrl", "ticket", "amount"])
-    assert payload["amount"] == DEFAULT_AMOUNT_RIAL
-    assert payload["ticket"] == scenario_data["ticket"]
-    assert "/top-ups/pay/ipg/" in payload["payUrl"]
-    assert payload["redirectUrl"].endswith("/payment/result/top-up")
+    pay_url = assert_str(payload, "payUrl")
+    redirect_url = assert_str(payload, "redirectUrl")
+    ticket_id = assert_str(payload, "ticket")
+    amount = assert_int(payload, "amount")
+    assert amount == DEFAULT_AMOUNT_RIAL
+    assert ticket_id == scenario_data["ticket"]
+    assert "/top-ups/pay/ipg/" in pay_url
+    assert redirect_url.endswith("/payment/result/top-up")
 
 
 @when("the user cancels on the bank gateway")
