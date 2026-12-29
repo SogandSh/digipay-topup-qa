@@ -21,3 +21,4 @@
 - Full-page offline UI leaves the form in the DOM, so use `to_be_visible`.
 - Confirm refresh asserts the ticket query, not a new order.
 - Never click the default credit pay button. Switch to internet gateway first if a test reaches payment.
+- Playwright artifact folders use a short ASCII name plus a hash. Persian scenario ids otherwise exceed the Windows 260-character path limit when videos are saved.

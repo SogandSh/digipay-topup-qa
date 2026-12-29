@@ -1,6 +1,8 @@
 """Shared pytest fixtures for Digipay top-up tests."""
 
+import hashlib
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -41,3 +43,16 @@ def logged_in_page(page: Page, context: BrowserContext, settings: Settings) -> P
 @pytest.fixture
 def scenario_data() -> dict[str, Any]:
     return {}
+
+
+@pytest.fixture
+def output_path(pytestconfig: pytest.Config, request: pytest.FixtureRequest) -> str:
+    """Keep Playwright artifact folders short enough for Windows MAX_PATH."""
+    output_dir = Path(pytestconfig.getoption("--output")).absolute()
+    node_hash = hashlib.sha1(request.node.nodeid.encode("utf-8")).hexdigest()[:10]
+    safe_name = "".join(
+        ch if ch.isascii() and (ch.isalnum() or ch in "-_") else "-"
+        for ch in request.node.name
+    )
+    safe_name = "-".join(part for part in safe_name.split("-") if part)[:48]
+    return str(output_dir / f"{safe_name}-{node_hash}")
